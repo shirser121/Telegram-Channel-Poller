@@ -20,6 +20,9 @@ response_json = {
 def poll_telegram():
     global messages_store
     last_update_id = 0
+    consecutive_errors = 0
+    base_sleep = 5
+    max_sleep = 300
     print("Polling started")
     while True:
         try:
@@ -39,9 +42,13 @@ def poll_telegram():
                         response_json["result"] = response_json["result"][-15:]
 
                     last_update_id = max(last_update_id, update['update_id'])
+            consecutive_errors = 0
+            time.sleep(base_sleep)
         except Exception as e:
-            print(f"Error while polling: {e}")
-        time.sleep(5)  # Sleep for 5 seconds before polling again
+            consecutive_errors += 1
+            sleep_time = min(base_sleep * (2 ** consecutive_errors), max_sleep)
+            print(f"Error while polling (retry in {sleep_time}s): {e}")
+            time.sleep(sleep_time)
 
 
 @app.route('/get_messages', methods=['GET'])
